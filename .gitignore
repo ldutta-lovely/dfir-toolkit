@@ -1,0 +1,48 @@
+
+# --- Python ---
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+*.egg-info/
+.pytest_cache/
+.coverage
+htmlcov/
+
+# --- Forensic evidence: NEVER commit real evidence ---
+*.mem
+*.raw
+*.dmp
+*.vmem
+*.dd
+*.E01
+*.evtx
+!tests/fixtures/*.evtx
+evidence/
+cases/*/evidence/
+
+# --- Secrets and sensitive data ---
+.env
+*.key
+*.pem
+credentials*
+secrets*
+
+# --- Real logs (synthetic fixtures live in tests/fixtures/) ---
+*.log
+!tests/fixtures/*.log
+
+# --- Generated output ---
+reports/*
+!reports/.gitkeep
+
+# --- Local databases ---
+*.db
+*.sqlite
+*.sqlite3
+
+# --- OS / editor ---
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
