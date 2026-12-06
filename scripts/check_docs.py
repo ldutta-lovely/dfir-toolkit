@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Validate that Day 1 project documentation exists and is complete.
+"""Validate that Day 2 project documentation exists and is complete.
 
 Exit code 0 = all checks passed, 1 = at least one check failed.
 Usage: python3 scripts/check_docs.py
@@ -35,6 +35,11 @@ REQUIRED_DOCS = {
         "Authorization",
         "Read-only by default",
         "not proof",
+    ],
+    "docs/05-environment-setup.md": [
+        "Requirements",
+        "venv",
+        "pytest",
     ],
     ".gitignore": ["*.mem", "*.evtx", ".env"],
 }

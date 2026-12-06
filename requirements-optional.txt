@@ -1,0 +1,5 @@
+# Needed from Day 15 (YARA scanning)
+yara-python>=4.5,<5.0
+
+# Needed from Day 17 (memory forensics)
+volatility3>=2.7,<3.0
