@@ -18,7 +18,7 @@ htmlcov/
 *.E01
 *.evtx
 !tests/fixtures/*.evtx
-evidence/
+/evidence/
 cases/*/evidence/
 
 # --- Secrets and sensitive data ---
