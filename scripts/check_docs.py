@@ -1,21 +1,24 @@
 #!/usr/bin/env python3
-"""Validate that Day 2 project documentation exists and is complete.
-
-Exit code 0 = all checks passed, 1 = at least one check failed.
-Usage: python3 scripts/check_docs.py
-"""
+"""Validate required DFIR Toolkit documentation."""
 
 import logging
 import sys
 from pathlib import Path
 
-logging.basicConfig(level=logging.INFO, format="%(levelname)s: %(message)s")
+logging.basicConfig(
+    level=logging.INFO,
+    format="%(levelname)s: %(message)s",
+)
 log = logging.getLogger("check_docs")
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 
 REQUIRED_DOCS = {
-    "README.md": ["DFIR Toolkit", "authorized"],
+    "README.md": [
+        "DFIR Toolkit",
+        "authorized",
+        "CLI and Configuration",
+    ],
     "docs/01-dfir-concepts.md": [
         "What is DFIR?",
         "Chain of custody",
@@ -41,12 +44,24 @@ REQUIRED_DOCS = {
         "venv",
         "pytest",
     ],
-    ".gitignore": ["*.mem", "*.evtx", ".env"],
+    "docs/07-cli-and-configuration.md": [
+        "Available Commands",
+        "Configuration",
+        "Environment variables",
+        "Exit Codes",
+        "Safety Notes",
+    ],
+    ".gitignore": [
+        "*.mem",
+        "*.evtx",
+        ".env",
+    ],
 }
 
 
 def check_file(relative_path: str, required_text: list[str]) -> bool:
-    """Return True if the file exists, is non-empty and has all required text."""
+    """Check file existence, content, and required text."""
+
     path = PROJECT_ROOT / relative_path
 
     if not path.is_file():
@@ -63,26 +78,36 @@ def check_file(relative_path: str, required_text: list[str]) -> bool:
         log.error("EMPTY file: %s", relative_path)
         return False
 
-    ok = True
-    for text in required_text:
-        if text.lower() not in content.lower():
-            log.error("%s is missing required text: %r", relative_path, text)
-            ok = False
+    success = True
 
-    if ok:
+    for required in required_text:
+        if required.lower() not in content.lower():
+            log.error(
+                "%s is missing required text: %r",
+                relative_path,
+                required,
+            )
+            success = False
+
+    if success:
         log.info("OK      %s", relative_path)
-    return ok
+
+    return success
 
 
 def main() -> int:
+    """Run all documentation checks."""
+
     results = [
-        check_file(path, needed)
-        for path, needed in REQUIRED_DOCS.items()
+        check_file(path, required)
+        for path, required in REQUIRED_DOCS.items()
     ]
+
     passed = sum(results)
     total = len(results)
 
     log.info("Result: %d/%d checks passed", passed, total)
+
     return 0 if all(results) else 1
 
 

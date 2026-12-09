@@ -4,6 +4,9 @@ version = "0.1.0"
 description = "Automated Digital Forensics & Incident Response Toolkit"
 requires-python = ">=3.11"
 
+[project.scripts]
+dfir-toolkit = "dfir_toolkit.cli:main"
+
 [tool.setuptools.packages.find]
 include = ["dfir_toolkit*"]
 

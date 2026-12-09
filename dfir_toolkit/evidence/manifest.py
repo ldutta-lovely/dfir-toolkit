@@ -9,7 +9,7 @@ import logging
 from dataclasses import asdict, dataclass, field
 from datetime import datetime, timezone
 from pathlib import Path
-
+from dfir_toolkit.exceptions import DFIRError
 from dfir_toolkit.evidence.hashing import HashingError, sha256_file
 
 log = logging.getLogger(__name__)
@@ -22,7 +22,7 @@ STATUS_MISSING = "MISSING"
 STATUS_ERROR = "ERROR"
 
 
-class ManifestError(Exception):
+class ManifestError(DFIRError):
     """Raised for invalid, unreadable or unsafe manifest operations."""
 
 

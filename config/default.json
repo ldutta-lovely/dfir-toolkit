@@ -1,0 +1,8 @@
+
+{
+    "log_level": "INFO",
+    "log_file": null,
+    "evidence_store": "evidence_store",
+    "default_handler": "",
+    "chunk_size": 1048576
+}

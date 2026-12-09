@@ -5,12 +5,13 @@ import hashlib
 import hmac
 import logging
 from pathlib import Path
+from dfir_toolkit.exceptions import DFIRError
 
 log = logging.getLogger(__name__)
 
 DEFAULT_CHUNK_SIZE = 1024 * 1024  # 1 MB
 
-class HashingError(Exception):
+class HashingError(DFIRError):
     """Raised when a file cannot be safely hashed."""
 
 def sha256_bytes(data: bytes) -> str:
