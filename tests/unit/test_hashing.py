@@ -1,6 +1,7 @@
 
 import hashlib
 import os
+from pathlib import Path
 
 import pytest
 
@@ -99,3 +100,60 @@ def test_tampering_changes_hash(tmp_path):
     f.write_bytes(b"login oK")
 
     assert sha256_file(f) != before
+
+
+
+def test_symlink_replacement_during_open_is_rejected(
+    tmp_path,
+    monkeypatch,
+):
+    import dfir_toolkit.evidence.hashing as hashing
+
+    target = tmp_path / "target.txt"
+    target.write_text("sensitive target")
+
+    evidence = tmp_path / "evidence.txt"
+    evidence.write_text("original evidence")
+
+    original_open = hashing.os.open
+
+    def replace_with_symlink(path, flags, *args, **kwargs):
+        if Path(path) == evidence:
+            evidence.unlink()
+            evidence.symlink_to(target)
+
+        return original_open(path, flags, *args, **kwargs)
+
+
+    monkeypatch.setattr(hashing.os, "open", replace_with_symlink)
+
+    with pytest.raises(HashingError):
+        sha256_file(evidence)
+
+
+
+def test_fifo_replacement_during_open_is_rejected(
+    tmp_path,
+    monkeypatch,
+):
+    import dfir_toolkit.evidence.hashing as hashing
+
+    if not hasattr(os, "mkfifo"):
+        pytest.skip("FIFO creation is not supported on this system")
+
+    evidence = tmp_path / "evidence.txt"
+    evidence.write_text("original evidence")
+
+    original_open = hashing.os.open
+
+    def replace_with_fifo(path, flags, *args, **kwargs):
+        if Path(path) == evidence:
+            evidence.unlink()
+            os.mkfifo(evidence)
+
+        return original_open(path, flags, *args, **kwargs)
+
+    monkeypatch.setattr(hashing.os, "open", replace_with_fifo)
+
+    with pytest.raises(HashingError):
+        sha256_file(evidence)

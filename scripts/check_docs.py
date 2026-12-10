@@ -18,6 +18,9 @@ REQUIRED_DOCS = {
         "DFIR Toolkit",
         "authorized",
         "CLI and Configuration",
+        "Day 5 complete",
+        "file-meta",
+        "08-file-metadata.md",
     ],
     "docs/01-dfir-concepts.md": [
         "What is DFIR?",
@@ -50,6 +53,13 @@ REQUIRED_DOCS = {
         "Environment variables",
         "Exit Codes",
         "Safety Notes",
+    ],
+    "docs/08-file-metadata.md": [
+        "Metadata Collected",
+        "Filesystem Flags",
+        "Public API",
+        "Forensic Safety Controls",
+        "Findings are leads, not proof.",
     ],
     ".gitignore": [
         "*.mem",

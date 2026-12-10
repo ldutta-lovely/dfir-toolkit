@@ -2,6 +2,8 @@
 """SHA-256 hashing for evidence integrity (read-only, chunked)."""
 
 import hashlib
+import os
+import stat
 import hmac
 import logging
 from pathlib import Path
@@ -20,34 +22,75 @@ def sha256_bytes(data: bytes) -> str:
 
 def sha256_file(
     path: str | Path,
-    chunk_size: int = DEFAULT_CHUNK_SIZE
+    chunk_size: int = DEFAULT_CHUNK_SIZE,
 ) -> str:
-    """Return the SHA-256 hex digest of a file, reading it in chunks."""
+    """Safely calculate a file's SHA-256 hash in chunks."""
 
     if chunk_size <= 0:
         raise ValueError("chunk_size must be positive")
 
     file_path = Path(path)
 
-    if file_path.is_symlink():
-        raise HashingError(
-            f"Refusing to hash a symbolic link: {file_path}"
+    try:
+        # Inspect the entry without following symbolic links.
+        initial_stat = os.lstat(file_path)
+
+        if not stat.S_ISREG(initial_stat.st_mode):
+            raise HashingError(
+                f"Not a regular file: {file_path}"
+            )
+
+        # Prevent symlink following on platforms that support it.
+        flags = (
+            os.O_RDONLY
+            | getattr(os, "O_BINARY", 0)
+            | getattr(os, "O_NOFOLLOW", 0)
+            | getattr(os, "O_NONBLOCK", 0)
         )
 
-    if not file_path.exists():
-        raise HashingError(f"File not found: {file_path}")
+        file_descriptor = os.open(file_path, flags)
 
-    if not file_path.is_file():
-        raise HashingError(f"Not a regular file: {file_path}")
+        try:
+            opened_stat = os.fstat(file_descriptor)
 
-    digest = hashlib.sha256()
+            if not stat.S_ISREG(opened_stat.st_mode):
+                raise HashingError(
+                    f"Opened entry is not a regular file: {file_path}"
+                )
 
-    try:
-        with open(file_path, "rb") as handle:
-            for chunk in iter(
-                lambda: handle.read(chunk_size), b""
+            # Confirm that the opened file is the original entry.
+            if (
+                initial_stat.st_dev != opened_stat.st_dev
+                or initial_stat.st_ino != opened_stat.st_ino
             ):
-                digest.update(chunk)
+                raise HashingError(
+                    f"File changed during hashing: {file_path}"
+                )
+
+            digest = hashlib.sha256()
+
+            with os.fdopen(file_descriptor, "rb") as handle:
+                file_descriptor = -1
+
+                for chunk in iter(
+                    lambda: handle.read(chunk_size),
+                    b"",
+                ):
+                    digest.update(chunk)
+
+            result = digest.hexdigest()
+
+        finally:
+            if file_descriptor >= 0:
+                os.close(file_descriptor)
+
+    except HashingError:
+        raise
+
+    except FileNotFoundError as exc:
+        raise HashingError(
+            f"File not found: {file_path}"
+        ) from exc
 
     except PermissionError as exc:
         raise HashingError(
@@ -56,10 +99,8 @@ def sha256_file(
 
     except OSError as exc:
         raise HashingError(
-            f"Cannot read {file_path}: {exc}"
+            f"Cannot safely read {file_path}: {exc}"
         ) from exc
-
-    result = digest.hexdigest()
 
     log.debug("Hashed %s -> %s", file_path, result)
 

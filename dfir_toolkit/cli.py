@@ -19,6 +19,7 @@ from dfir_toolkit.evidence.manifest import (
     save_manifest,
     verify_manifest,
 )
+from dfir_toolkit.file_forensics import collect_metadata
 
 EXIT_SUCCESS = 0
 EXIT_ERROR = 1
@@ -96,6 +97,32 @@ def build_parser() -> argparse.ArgumentParser:
         help="Display effective configuration",
     )
 
+    # File metadata command.
+    metadata_parser = subparsers.add_parser(
+        "file-meta",
+        help="Extract file metadata and SHA-256 hashes",
+    )
+    metadata_parser.add_argument(
+        "path",
+        help="File or directory to examine",
+    )
+    metadata_parser.add_argument(
+        "-r",
+        "--recursive",
+        action="store_true",
+        help="Recursively examine directory contents",
+    )
+    metadata_parser.add_argument(
+        "--no-hash",
+        action="store_true",
+        help="Skip SHA-256 hashing",
+    )
+    metadata_parser.add_argument(
+        "--json",
+        action="store_true",
+        help="Output metadata as JSON",
+    )
+
     return parser
 
 
@@ -126,6 +153,7 @@ def _run_hash(args, config, logger) -> int:
 
     logger.info("Hash calculation completed")
     return EXIT_SUCCESS
+
 
 
 def _run_manifest_create(args, config, logger) -> int:
@@ -187,6 +215,95 @@ def _run_manifest_verify(args, logger) -> int:
     logger.info("Manifest integrity verified")
     return EXIT_SUCCESS
 
+def _run_file_meta(args, config, logger) -> int:
+    """Collect and display filesystem metadata."""
+
+    records = collect_metadata(
+        path=args.path,
+        recursive=args.recursive,
+        compute_hash=not args.no_hash,
+        chunk_size=config.chunk_size,
+    )
+
+    if args.json:
+        print(json.dumps(
+            [asdict(record) for record in records],
+            indent=2,
+        ))
+    else:
+        headers = [
+            "NAME",
+            "TYPE",
+            "SIZE",
+            "PERMISSIONS",
+            "SHA256",
+            "FLAGS",
+            "ERROR",
+        ]
+
+        rows = []
+
+        for record in records:
+            rows.append([
+                record.name,
+                record.file_type,
+                str(record.size_bytes),
+                record.mode_octal or "-",
+                record.sha256 or "-",
+                ",".join(record.flags) or "-",
+                record.error or "-",
+            ])
+
+        widths = [
+            max(
+                len(headers[index]),
+                *(len(row[index]) for row in rows),
+            )
+            for index in range(len(headers))
+        ]
+
+        print(
+            "  ".join(
+                header.ljust(widths[index])
+                for index, header in enumerate(headers)
+            )
+        )
+
+        print(
+            "  ".join(
+                "-" * width
+                for width in widths
+            )
+        )
+
+        for row in rows:
+            print(
+                "  ".join(
+                    value.ljust(widths[index])
+                    for index, value in enumerate(row)
+                )
+            )
+
+    failed = [
+        record for record in records
+        if record.error is not None
+    ]
+
+    logger.info(
+        "File metadata collection completed: %d record(s)",
+        len(records),
+    )
+
+    if failed:
+        logger.warning(
+            "Metadata collection had %d error(s)",
+            len(failed),
+        )
+        return EXIT_ERROR
+
+    return EXIT_SUCCESS
+
+
 
 def main(argv: list[str] | None = None) -> int:
     """Run the CLI and return its exit code."""
@@ -216,6 +333,9 @@ def main(argv: list[str] | None = None) -> int:
 
             print(json.dumps(asdict(config), indent=2))
             return EXIT_SUCCESS
+
+        if args.command == "file-meta":
+            return _run_file_meta(args, config, logger)
 
         return EXIT_USAGE
 
